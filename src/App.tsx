@@ -9,18 +9,7 @@ import LanguageWorkspace from '@/pages/LanguageWorkspace';
 import VocabularyPage from '@/pages/Vocabulary';
 import ResourcesPage from '@/pages/Resources';
 import PracticeStudio from '@/pages/PracticeStudio';
-
-// Placeholder pages for future phases
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-primary-text">{title}</h1>
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-12 text-center">
-        <p className="text-primary-text-secondary">Coming soon in the next phase.</p>
-      </div>
-    </div>
-  );
-}
+import ProgressPage from '@/pages/Progress';
 
 export default function App() {
   if (!isSupabaseConfigured) {
@@ -59,7 +48,7 @@ export default function App() {
         <Route path="/vocabulary" element={<VocabularyPage />} />
         <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/practice" element={<PracticeStudio />} />
-        <Route path="/progress" element={<PlaceholderPage title="Progress & Analytics" />} />
+        <Route path="/progress" element={<ProgressPage />} />
       </Route>
     </Routes>
   );
