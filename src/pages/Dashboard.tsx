@@ -10,8 +10,9 @@ import { DailyChecklist } from '@/components/dashboard/DailyChecklist';
 import { StreakCounter } from '@/components/dashboard/StreakCounter';
 import { WeeklyCalendar } from '@/components/dashboard/WeeklyCalendar';
 import { DailyProgressCard } from '@/components/dashboard/DailyProgressCard';
-import type { DailyActivity, Language } from '@/types';
-import { BookOpen, Sun, Sunset, Moon } from 'lucide-react';
+import type { DailyActivity, Language, Resource, LanguageCode } from '@/types';
+import { fetchRecentResources } from '@/services/resourceService';
+import { BookOpen, Sun, Sunset, Moon, ExternalLink, Library } from 'lucide-react';
 
 const periodIcons = {
   morning: Sun,
@@ -30,6 +31,7 @@ export default function Dashboard() {
   const [activities, setActivities] = useState<DailyActivity[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [vocabDueCount, setVocabDueCount] = useState(0);
+  const [recentResources, setRecentResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
 
   const todayLangCode = getTodayLanguage();
@@ -105,6 +107,10 @@ export default function Dashboard() {
         .neq('mastery_status', 'mastered');
 
       setVocabDueCount(count || 0);
+
+      // Load recent resources
+      const recentRes = await fetchRecentResources(user.id, 3);
+      setRecentResources(recentRes);
     } catch (err) {
       console.error('Error loading dashboard:', err);
     } finally {
@@ -220,6 +226,54 @@ export default function Dashboard() {
 
           {/* Weekly Calendar */}
           <WeeklyCalendar />
+
+          {/* Recent Resources */}
+          <Card>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Library className="w-4 h-4 text-primary-text-secondary" />
+                <h3 className="text-sm font-semibold text-primary-text">Recent Resources</h3>
+              </div>
+              <Link
+                to="/resources"
+                className="text-xs font-medium text-accent hover:text-accent-hover"
+              >
+                View all →
+              </Link>
+            </div>
+            {recentResources.length === 0 ? (
+              <p className="text-xs text-primary-text-secondary">
+                No resources added yet.{' '}
+                <Link to="/resources" className="text-accent hover:underline">
+                  Add one
+                </Link>
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {recentResources.map((res) => {
+                  const lang = languages.find((l) => l.id === res.language_id);
+                  const langInfo = lang ? LANGUAGES[lang.code as LanguageCode] : undefined;
+                  return (
+                    <a
+                      key={res.id}
+                      href={res.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-gray-50 transition-colors group"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {langInfo && <span className="text-sm flex-shrink-0">{langInfo.icon}</span>}
+                        <span className="text-xs font-medium text-primary-text truncate group-hover:text-accent">
+                          {res.title}
+                        </span>
+                      </div>
+                      <ExternalLink className="w-3.5 h-3.5 text-gray-400 group-hover:text-accent flex-shrink-0" />
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
         </div>
       </div>
     </div>

@@ -6,6 +6,7 @@ import Dashboard from '@/pages/Dashboard';
 import Languages from '@/pages/Languages';
 import LanguageWorkspace from '@/pages/LanguageWorkspace';
 import VocabularyPage from '@/pages/Vocabulary';
+import ResourcesPage from '@/pages/Resources';
 
 // Placeholder pages for future phases
 function PlaceholderPage({ title }: { title: string }) {
@@ -34,7 +35,7 @@ export default function App() {
         <Route path="/languages" element={<Languages />} />
         <Route path="/languages/:code" element={<LanguageWorkspace />} />
         <Route path="/vocabulary" element={<VocabularyPage />} />
-        <Route path="/resources" element={<PlaceholderPage title="Learning Resources" />} />
+        <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/practice" element={<PlaceholderPage title="Practice Studio" />} />
         <Route path="/progress" element={<PlaceholderPage title="Progress & Analytics" />} />
       </Route>

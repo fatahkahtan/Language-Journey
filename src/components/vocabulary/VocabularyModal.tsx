@@ -115,6 +115,7 @@ export function VocabularyModal({
 
   if (!isOpen) return null;
 
+  const isEditing = Boolean(initialData && initialData.id);
   const selectedLang = languages.find((l) => l.id === languageId);
   const langCode = (selectedLang?.code ?? 'en') as LanguageCode;
   const labels = LANGUAGE_FIELD_LABELS[langCode] ?? LANGUAGE_FIELD_LABELS.en;
@@ -158,7 +159,7 @@ export function VocabularyModal({
       <div className="bg-white rounded-xl border border-gray-100 shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
           <h2 className="text-lg font-semibold text-primary-text">
-            {initialData ? 'Edit Vocabulary' : 'Add New Vocabulary'}
+            {isEditing ? 'Edit Vocabulary' : 'Add New Vocabulary'}
           </h2>
           <button
             type="button"
@@ -320,7 +321,7 @@ export function VocabularyModal({
           </div>
 
           {/* Learning Status */}
-          {initialData && (
+          {isEditing && (
             <div>
               <label className="block text-sm font-medium text-primary-text mb-1.5">
                 Learning Status
@@ -344,7 +345,7 @@ export function VocabularyModal({
               Cancel
             </Button>
             <Button type="submit" loading={saving}>
-              {initialData ? 'Save Changes' : 'Add Word'}
+              {isEditing ? 'Save Changes' : 'Add Word'}
             </Button>
           </div>
         </form>
