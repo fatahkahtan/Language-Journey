@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { getTodayLanguage, formatDate, nowJakarta, getGreeting, getTimePeriod, todayString } from '@/utils/dates';
@@ -196,20 +197,26 @@ export default function Dashboard() {
         {/* Sidebar */}
         <div className="space-y-4">
           {/* Vocab due */}
-          <Card>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-amber-50 rounded-lg flex items-center justify-center">
-                  <BookOpen className="w-5 h-5 text-amber-500" />
+          <Link to="/vocabulary?tab=review" className="block group">
+            <Card className="hover:shadow-md transition-shadow">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-amber-50 rounded-lg flex items-center justify-center">
+                    <BookOpen className="w-5 h-5 text-amber-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-primary-text group-hover:text-accent transition-colors">
+                      Vocabulary Review
+                    </p>
+                    <p className="text-xs text-primary-text-secondary">
+                      {vocabDueCount > 0 ? 'Tap to start review →' : 'All caught up'}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-primary-text">Vocabulary Review</p>
-                  <p className="text-xs text-primary-text-secondary">Due for review</p>
-                </div>
+                <span className="text-2xl font-bold text-primary-text">{vocabDueCount}</span>
               </div>
-              <span className="text-2xl font-bold text-primary-text">{vocabDueCount}</span>
-            </div>
-          </Card>
+            </Card>
+          </Link>
 
           {/* Weekly Calendar */}
           <WeeklyCalendar />
