@@ -1,0 +1,220 @@
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabase';
+import { getTodayLanguage, formatDate, nowJakarta, getGreeting, getTimePeriod, todayString } from '@/utils/dates';
+import { LANGUAGES, DEFAULT_ACTIVITIES } from '@/utils/constants';
+import { Card } from '@/components/ui/Card';
+import { TodayLanguageCard } from '@/components/dashboard/TodayLanguageCard';
+import { DailyChecklist } from '@/components/dashboard/DailyChecklist';
+import { StreakCounter } from '@/components/dashboard/StreakCounter';
+import { WeeklyCalendar } from '@/components/dashboard/WeeklyCalendar';
+import { DailyProgressCard } from '@/components/dashboard/DailyProgressCard';
+import type { DailyActivity, Language } from '@/types';
+import { BookOpen, Sun, Sunset, Moon } from 'lucide-react';
+
+const periodIcons = {
+  morning: Sun,
+  afternoon: Sunset,
+  evening: Moon,
+};
+
+const periodSuggestions = {
+  morning: 'Time to learn — vocabulary, grammar, reading.',
+  afternoon: 'Time to immerse — music, podcasts, videos.',
+  evening: 'Time to practice — speaking, writing, review.',
+};
+
+export default function Dashboard() {
+  const { user } = useAuth();
+  const [activities, setActivities] = useState<DailyActivity[]>([]);
+  const [languages, setLanguages] = useState<Language[]>([]);
+  const [vocabDueCount, setVocabDueCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  const todayLangCode = getTodayLanguage();
+  const todayLang = LANGUAGES[todayLangCode];
+  const today = nowJakarta();
+  const dateStr = formatDate(today, 'EEEE, MMMM d, yyyy');
+  const greeting = getGreeting();
+  const period = getTimePeriod();
+  const PeriodIcon = periodIcons[period];
+  const displayName = user?.user_metadata?.display_name || 'Learner';
+
+  useEffect(() => {
+    if (user) {
+      loadDashboardData();
+    } else {
+      setLoading(false);
+    }
+  }, [user]);
+
+  async function loadDashboardData() {
+    if (!user) return;
+
+    try {
+      const todayStr = todayString();
+
+      // Load languages
+      const { data: langs } = await supabase
+        .from('languages')
+        .select('*')
+        .eq('active', true);
+
+      if (langs) setLanguages(langs);
+
+      // Find the language record for today
+      const todayLangRecord = langs?.find(l => l.code === todayLangCode);
+
+      // Load today's activities
+      if (todayLangRecord) {
+        const { data: acts } = await supabase
+          .from('daily_activities')
+          .select('*')
+          .eq('scheduled_date', todayStr)
+          .eq('language_id', todayLangRecord.id);
+
+        if (acts && acts.length > 0) {
+          setActivities(acts);
+        } else {
+          // Create default activities for today
+          const defaultActs = DEFAULT_ACTIVITIES.map(a => ({
+            user_id: user.id,
+            language_id: todayLangRecord.id,
+            title: a.title,
+            activity_type: a.type,
+            scheduled_date: todayStr,
+            target_duration: a.targetDuration,
+            status: 'pending' as const,
+          }));
+
+          const { data: newActs } = await supabase
+            .from('daily_activities')
+            .insert(defaultActs)
+            .select();
+
+          if (newActs) setActivities(newActs);
+        }
+      }
+
+      // Count vocabulary due for review
+      const { count } = await supabase
+        .from('vocabulary')
+        .select('*', { count: 'exact', head: true })
+        .lte('next_review_at', todayStr)
+        .neq('mastery_status', 'mastered');
+
+      setVocabDueCount(count || 0);
+    } catch (err) {
+      console.error('Error loading dashboard:', err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleActivityUpdate(activityId: string, updates: Partial<DailyActivity>) {
+    const { data } = await supabase
+      .from('daily_activities')
+      .update({
+        ...updates,
+        ...(updates.status === 'completed' ? { completed_at: new Date().toISOString() } : {}),
+      })
+      .eq('id', activityId)
+      .select()
+      .single();
+
+    if (data) {
+      setActivities(prev => prev.map(a => a.id === activityId ? data : a));
+
+      // If completing an activity, also create a learning log
+      if (updates.status === 'completed' && user) {
+        const activity = activities.find(a => a.id === activityId);
+        const todayLangRecord = languages.find(l => l.code === todayLangCode);
+        if (activity && todayLangRecord) {
+          await supabase.from('learning_logs').insert({
+            user_id: user.id,
+            language_id: todayLangRecord.id,
+            activity_type: activity.activity_type,
+            duration_minutes: updates.actual_duration || activity.target_duration,
+            activity_date: todayString(),
+            notes: updates.notes || null,
+          });
+        }
+      }
+    }
+  }
+
+  const completedCount = activities.filter(a => a.status === 'completed').length;
+  const totalMinutes = activities
+    .filter(a => a.status === 'completed')
+    .reduce((sum, a) => sum + (a.actual_duration || a.target_duration), 0);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <div className="flex items-center gap-2 text-primary-text-secondary text-sm mb-1">
+          <PeriodIcon className="w-4 h-4" />
+          <span>{periodSuggestions[period]}</span>
+        </div>
+        <h1 className="text-2xl lg:text-3xl font-bold text-primary-text">
+          {greeting}, {displayName} 👋
+        </h1>
+        <p className="text-primary-text-secondary mt-1">{dateStr}</p>
+      </div>
+
+      {/* Top row: Today's language + Progress + Streak */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <TodayLanguageCard language={todayLang} />
+        <DailyProgressCard
+          completed={completedCount}
+          total={activities.length}
+          minutes={totalMinutes}
+          targetMinutes={activities.reduce((s, a) => s + a.target_duration, 0)}
+        />
+        <StreakCounter />
+      </div>
+
+      {/* Main content: Checklist + Sidebar */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Checklist */}
+        <div className="lg:col-span-2">
+          <DailyChecklist
+            activities={activities}
+            onUpdate={handleActivityUpdate}
+            languageColor={todayLang.color}
+          />
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-4">
+          {/* Vocab due */}
+          <Card>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-amber-50 rounded-lg flex items-center justify-center">
+                  <BookOpen className="w-5 h-5 text-amber-500" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-primary-text">Vocabulary Review</p>
+                  <p className="text-xs text-primary-text-secondary">Due for review</p>
+                </div>
+              </div>
+              <span className="text-2xl font-bold text-primary-text">{vocabDueCount}</span>
+            </div>
+          </Card>
+
+          {/* Weekly Calendar */}
+          <WeeklyCalendar />
+        </div>
+      </div>
+    </div>
+  );
+}
