@@ -65,9 +65,11 @@ export default function ProgressPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const userId = user?.id;
+
   useEffect(() => {
-    if (user) loadAnalytics();
-  }, [user]);
+    if (userId) loadAnalytics();
+  }, [userId]);
 
   async function loadAnalytics() {
     if (!user) return;

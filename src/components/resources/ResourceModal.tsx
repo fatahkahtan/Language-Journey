@@ -52,35 +52,36 @@ export function ResourceModal({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        setLanguageId(initialData.language_id);
-        setTitle(initialData.title);
-        setUrl(initialData.url);
-        setCategory(initialData.category);
-        setDifficulty(initialData.difficulty);
-        setEstimatedDuration(
-          initialData.estimated_duration !== null
-            ? String(initialData.estimated_duration)
-            : ''
-        );
-        setDescription(initialData.description ?? '');
-        setStatus(initialData.status);
-        setPersonalNotes(initialData.personal_notes ?? '');
-      } else {
-        setLanguageId(defaultLanguageId || languages[0]?.id || '');
-        setTitle('');
-        setUrl('');
-        setCategory('youtube');
-        setDifficulty('beginner');
-        setEstimatedDuration('');
-        setDescription('');
-        setStatus('to_learn');
-        setPersonalNotes('');
-      }
-      setError(null);
+    if (!isOpen) return;
+
+    if (initialData) {
+      setLanguageId(initialData.language_id);
+      setTitle(initialData.title);
+      setUrl(initialData.url);
+      setCategory(initialData.category);
+      setDifficulty(initialData.difficulty);
+      setEstimatedDuration(
+        initialData.estimated_duration !== null
+          ? String(initialData.estimated_duration)
+          : ''
+      );
+      setDescription(initialData.description ?? '');
+      setStatus(initialData.status);
+      setPersonalNotes(initialData.personal_notes ?? '');
+    } else {
+      setLanguageId(defaultLanguageId || languages[0]?.id || '');
+      setTitle('');
+      setUrl('');
+      setCategory('youtube');
+      setDifficulty('beginner');
+      setEstimatedDuration('');
+      setDescription('');
+      setStatus('to_learn');
+      setPersonalNotes('');
     }
-  }, [isOpen, initialData, defaultLanguageId, languages]);
+    setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialData?.id]);
 
   if (!isOpen) return null;
 

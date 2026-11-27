@@ -43,13 +43,15 @@ export default function Dashboard() {
   const PeriodIcon = periodIcons[period];
   const displayName = user?.user_metadata?.display_name || 'Learner';
 
+  const userId = user?.id;
+
   useEffect(() => {
-    if (user) {
+    if (userId) {
       loadDashboardData();
     } else {
       setLoading(false);
     }
-  }, [user]);
+  }, [userId]);
 
   async function loadDashboardData() {
     if (!user) return;

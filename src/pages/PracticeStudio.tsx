@@ -121,9 +121,11 @@ export default function PracticeStudio() {
   // Vocab modal for saving unfamiliar words during Listening / Reading
   const [isVocabModalOpen, setIsVocabModalOpen] = useState(false);
 
+  const userId = user?.id;
+
   useEffect(() => {
-    if (user) loadData();
-  }, [user]);
+    if (userId) loadData();
+  }, [userId]);
 
   async function loadData() {
     if (!user) return;

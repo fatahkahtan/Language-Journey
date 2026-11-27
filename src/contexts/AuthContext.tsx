@@ -26,10 +26,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    // Listen for auth changes without causing unnecessary re-renders on tab focus / token refresh
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      setSession((prev) =>
+        prev?.access_token === nextSession?.access_token ? prev : nextSession
+      );
+
+      const nextUser = nextSession?.user ?? null;
+      setUser((prev) => {
+        if (!nextUser) return null;
+        if (prev?.id === nextUser.id && event !== 'USER_UPDATED') {
+          return prev;
+        }
+        return nextUser;
+      });
+
       setLoading(false);
     });
 

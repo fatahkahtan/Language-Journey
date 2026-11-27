@@ -50,11 +50,13 @@ export default function ResourcesPage() {
     null
   );
 
+  const userId = user?.id;
+
   useEffect(() => {
-    if (user) {
+    if (userId) {
       loadData();
     }
-  }, [user]);
+  }, [userId]);
 
   async function loadData() {
     if (!user) return;

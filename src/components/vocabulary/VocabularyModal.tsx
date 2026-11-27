@@ -66,6 +66,8 @@ const SUGGESTED_CATEGORIES = [
   'Fusha',
 ];
 
+const VOCAB_DRAFT_KEY = 'lj_vocab_draft';
+
 export function VocabularyModal({
   isOpen,
   onClose,
@@ -87,31 +89,96 @@ export function VocabularyModal({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        setLanguageId(initialData.language_id);
-        setWord(initialData.word);
-        setPronunciation(initialData.pronunciation ?? '');
-        setMeaning(initialData.meaning);
-        setExampleSentence(initialData.example_sentence ?? '');
-        setExampleTranslation(initialData.example_translation ?? '');
-        setCategory(initialData.category ?? '');
-        setSource(initialData.source ?? '');
-        setMasteryStatus(initialData.mastery_status);
-      } else {
-        setLanguageId(defaultLanguageId || languages[0]?.id || '');
-        setWord('');
-        setPronunciation('');
-        setMeaning('');
-        setExampleSentence('');
-        setExampleTranslation('');
-        setCategory('');
-        setSource('');
-        setMasteryStatus('new');
+    if (!isOpen) return;
+
+    if (initialData) {
+      setLanguageId(initialData.language_id);
+      setWord(initialData.word);
+      setPronunciation(initialData.pronunciation ?? '');
+      setMeaning(initialData.meaning);
+      setExampleSentence(initialData.example_sentence ?? '');
+      setExampleTranslation(initialData.example_translation ?? '');
+      setCategory(initialData.category ?? '');
+      setSource(initialData.source ?? '');
+      setMasteryStatus(initialData.mastery_status);
+    } else {
+      try {
+        const rawDraft = sessionStorage.getItem(VOCAB_DRAFT_KEY);
+        if (rawDraft) {
+          const draft = JSON.parse(rawDraft);
+          setLanguageId(draft.languageId || defaultLanguageId || languages[0]?.id || '');
+          setWord(draft.word ?? '');
+          setPronunciation(draft.pronunciation ?? '');
+          setMeaning(draft.meaning ?? '');
+          setExampleSentence(draft.exampleSentence ?? '');
+          setExampleTranslation(draft.exampleTranslation ?? '');
+          setCategory(draft.category ?? '');
+          setSource(draft.source ?? '');
+          setMasteryStatus('new');
+          setError(null);
+          return;
+        }
+      } catch {
+        // ignore storage errors
       }
-      setError(null);
+
+      setLanguageId(defaultLanguageId || languages[0]?.id || '');
+      setWord('');
+      setPronunciation('');
+      setMeaning('');
+      setExampleSentence('');
+      setExampleTranslation('');
+      setCategory('');
+      setSource('');
+      setMasteryStatus('new');
     }
-  }, [isOpen, initialData, defaultLanguageId, languages]);
+    setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialData?.id]);
+
+  // Persist draft while typing a new word so tab switches/split screen never lose input
+  useEffect(() => {
+    if (!isOpen || initialData) return;
+    try {
+      sessionStorage.setItem(
+        VOCAB_DRAFT_KEY,
+        JSON.stringify({
+          languageId,
+          word,
+          pronunciation,
+          meaning,
+          exampleSentence,
+          exampleTranslation,
+          category,
+          source,
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [
+    isOpen,
+    initialData,
+    languageId,
+    word,
+    pronunciation,
+    meaning,
+    exampleSentence,
+    exampleTranslation,
+    category,
+    source,
+  ]);
+
+  const clearDraftAndClose = () => {
+    if (!initialData) {
+      try {
+        sessionStorage.removeItem(VOCAB_DRAFT_KEY);
+      } catch {
+        // ignore
+      }
+    }
+    onClose();
+  };
 
   if (!isOpen) return null;
 
@@ -146,7 +213,7 @@ export function VocabularyModal({
         source: source.trim() || null,
         mastery_status: masteryStatus,
       });
-      onClose();
+      clearDraftAndClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save vocabulary.');
     } finally {
@@ -163,7 +230,7 @@ export function VocabularyModal({
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={clearDraftAndClose}
             className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
             aria-label="Close modal"
           >
@@ -341,7 +408,7 @@ export function VocabularyModal({
 
           {/* Footer Actions */}
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
-            <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
+            <Button type="button" variant="secondary" onClick={clearDraftAndClose} disabled={saving}>
               Cancel
             </Button>
             <Button type="submit" loading={saving}>
