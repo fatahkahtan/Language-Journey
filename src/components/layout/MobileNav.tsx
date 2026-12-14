@@ -6,6 +6,7 @@ import {
   PenTool,
   BarChart3,
 } from 'lucide-react';
+import { MoreMenu } from './MoreMenu';
 
 const mobileNavItems = [
   { to: '/', icon: LayoutDashboard, label: 'Home' },
@@ -25,7 +26,7 @@ export function MobileNav() {
             to={item.to}
             end={item.to === '/'}
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 px-3 py-1.5 rounded-lg text-xs transition-colors ${
+              `flex flex-1 flex-col items-center gap-1 px-1.5 py-1.5 rounded-lg text-xs transition-colors ${
                 isActive
                   ? 'text-accent'
                   : 'text-primary-text-secondary'
@@ -36,6 +37,7 @@ export function MobileNav() {
             <span>{item.label}</span>
           </NavLink>
         ))}
+        <MoreMenu />
       </div>
     </nav>
   );

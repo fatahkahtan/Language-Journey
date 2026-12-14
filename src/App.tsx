@@ -10,6 +10,7 @@ import VocabularyPage from '@/pages/Vocabulary';
 import ResourcesPage from '@/pages/Resources';
 import PracticeStudio from '@/pages/PracticeStudio';
 import ProgressPage from '@/pages/Progress';
+import MySchedule from '@/pages/MySchedule';
 
 export default function App() {
   if (!isSupabaseConfigured) {
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/practice" element={<PracticeStudio />} />
         <Route path="/progress" element={<ProgressPage />} />
+        <Route path="/schedule" element={<MySchedule />} />
       </Route>
     </Routes>
   );

@@ -8,11 +8,13 @@ import {
   BarChart3,
   LogOut,
   BookMarked,
+  CalendarClock,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/schedule', icon: CalendarClock, label: 'My Schedule' },
   { to: '/languages', icon: Globe, label: 'My Languages' },
   { to: '/vocabulary', icon: BookOpen, label: 'Vocabulary Bank' },
   { to: '/resources', icon: Library, label: 'Learning Resources' },
