@@ -121,11 +121,17 @@ export default function Dashboard() {
   }
 
   async function handleActivityUpdate(activityId: string, updates: Partial<DailyActivity>) {
+    const prevActivity = activities.find(a => a.id === activityId);
+
     const { data } = await supabase
       .from('daily_activities')
       .update({
         ...updates,
-        ...(updates.status === 'completed' ? { completed_at: new Date().toISOString() } : {}),
+        ...(updates.status === 'completed'
+          ? { completed_at: new Date().toISOString() }
+          : updates.status === 'pending'
+          ? { completed_at: null }
+          : {}),
       })
       .eq('id', activityId)
       .select()
@@ -135,18 +141,39 @@ export default function Dashboard() {
       setActivities(prev => prev.map(a => a.id === activityId ? data : a));
 
       // If completing an activity, also create a learning log
-      if (updates.status === 'completed' && user) {
-        const activity = activities.find(a => a.id === activityId);
+      if (updates.status === 'completed' && prevActivity?.status !== 'completed' && user) {
         const todayLangRecord = languages.find(l => l.code === todayLangCode);
-        if (activity && todayLangRecord) {
+        if (prevActivity && todayLangRecord) {
           await supabase.from('learning_logs').insert({
             user_id: user.id,
             language_id: todayLangRecord.id,
-            activity_type: activity.activity_type,
-            duration_minutes: updates.actual_duration || activity.target_duration,
+            activity_type: prevActivity.activity_type,
+            duration_minutes: updates.actual_duration || prevActivity.target_duration,
             activity_date: todayString(),
             notes: updates.notes || null,
           });
+        }
+      }
+
+      // If undoing a completed activity, remove its single matching learning log to avoid double-counting
+      if (updates.status === 'pending' && prevActivity?.status === 'completed' && user) {
+        const prevDuration = prevActivity.actual_duration || prevActivity.target_duration;
+        let query = supabase
+          .from('learning_logs')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('language_id', prevActivity.language_id)
+          .eq('activity_type', prevActivity.activity_type)
+          .eq('activity_date', prevActivity.scheduled_date)
+          .eq('duration_minutes', prevDuration)
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        query = prevActivity.notes ? query.eq('notes', prevActivity.notes) : query.is('notes', null);
+
+        const { data: matchingLog } = await query.maybeSingle();
+        if (matchingLog?.id) {
+          await supabase.from('learning_logs').delete().eq('id', matchingLog.id);
         }
       }
     }

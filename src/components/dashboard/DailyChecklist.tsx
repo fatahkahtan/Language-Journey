@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import type { DailyActivity } from '@/types';
-import { Check, SkipForward, Clock, MessageSquare, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, SkipForward, Clock, MessageSquare, ChevronDown, ChevronUp, Undo2 } from 'lucide-react';
 import { formatDuration } from '@/utils/dates';
 
 interface DailyChecklistProps {
@@ -15,8 +15,10 @@ export function DailyChecklist({ activities, onUpdate, languageColor }: DailyChe
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [durationInput, setDurationInput] = useState<Record<string, string>>({});
   const [noteInput, setNoteInput] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const handleComplete = async (activity: DailyActivity) => {
+    if (busyId) return;
     const parsedDuration = durationInput[activity.id]
       ? parseInt(durationInput[activity.id], 10)
       : NaN;
@@ -24,15 +26,55 @@ export function DailyChecklist({ activities, onUpdate, languageColor }: DailyChe
       ? parsedDuration
       : activity.target_duration;
 
-    await onUpdate(activity.id, {
-      status: 'completed',
-      actual_duration: duration,
-      notes: noteInput[activity.id] || null,
-    });
+    setBusyId(activity.id);
+    try {
+      await onUpdate(activity.id, {
+        status: 'completed',
+        actual_duration: duration,
+        notes: noteInput[activity.id] || null,
+      });
+      setExpandedId((prev) => (prev === activity.id ? null : prev));
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleSkip = async (activityId: string) => {
-    await onUpdate(activityId, { status: 'skipped' });
+    if (busyId) return;
+    setBusyId(activityId);
+    try {
+      await onUpdate(activityId, { status: 'skipped' });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleUndo = async (activity: DailyActivity) => {
+    if (busyId) return;
+    setBusyId(activity.id);
+    try {
+      if (activity.status === 'completed') {
+        setDurationInput((prev) => ({
+          ...prev,
+          [activity.id]: String(activity.actual_duration ?? activity.target_duration),
+        }));
+        setNoteInput((prev) => ({
+          ...prev,
+          [activity.id]: activity.notes ?? '',
+        }));
+      }
+      await onUpdate(activity.id, {
+        status: 'pending',
+        actual_duration: null,
+        notes: null,
+        completed_at: null,
+      });
+      if (activity.status === 'completed') {
+        setExpandedId(activity.id);
+      }
+    } finally {
+      setBusyId(null);
+    }
   };
 
   return (
@@ -103,11 +145,12 @@ export function DailyChecklist({ activities, onUpdate, languageColor }: DailyChe
                 </div>
 
                 {/* Actions */}
-                {!isCompleted && !isSkipped && (
+                {!isCompleted && !isSkipped ? (
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleSkip(activity.id)}
-                      className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-lg transition-colors"
+                      disabled={busyId === activity.id}
+                      className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-lg transition-colors disabled:opacity-50"
                       title="Skip"
                     >
                       <SkipForward className="w-4 h-4" />
@@ -119,6 +162,16 @@ export function DailyChecklist({ activities, onUpdate, languageColor }: DailyChe
                       {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </button>
                   </div>
+                ) : (
+                  <button
+                    onClick={() => handleUndo(activity)}
+                    disabled={busyId === activity.id}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs text-primary-text-secondary hover:text-primary-text hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+                    title="Undo & re-record"
+                  >
+                    <Undo2 className="w-3.5 h-3.5" />
+                    <span>Undo</span>
+                  </button>
                 )}
               </div>
 
