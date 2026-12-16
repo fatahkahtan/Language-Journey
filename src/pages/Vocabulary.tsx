@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Plus, BookOpen, Layers, History, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
-import { todayString } from '@/utils/dates';
+import { getTodayLanguage, todayString } from '@/utils/dates';
 import {
   fetchVocabulary,
   createVocabulary,
@@ -151,10 +151,17 @@ export default function VocabularyPage() {
     setReviews((prev) => [enrichedReview, ...prev]);
   };
 
+  const todayLangCode = getTodayLanguage();
+
   const defaultLangId = useMemo(() => {
-    if (selectedLangCode === 'all') return languages[0]?.id;
-    return languages.find((l) => l.code === selectedLangCode)?.id;
-  }, [languages, selectedLangCode]);
+    const targetCode =
+      selectedLangCode === 'all' ? todayLangCode : selectedLangCode;
+    return (
+      languages.find((l) => l.code === targetCode)?.id ??
+      languages.find((l) => l.code === todayLangCode)?.id ??
+      languages[0]?.id
+    );
+  }, [languages, selectedLangCode, todayLangCode]);
 
   if (loading) {
     return (

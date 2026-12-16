@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { LANGUAGES } from '@/utils/constants';
+import { getDayName, getDayOfWeek, getTodayLanguage } from '@/utils/dates';
 import type { Language, LanguageCode, MasteryStatus, Vocabulary } from '@/types';
 import type { CreateVocabularyInput } from '@/services/vocabularyService';
 
@@ -88,6 +89,15 @@ export function VocabularyModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const todayLangCode = getTodayLanguage();
+  const todayLangInfo = LANGUAGES[todayLangCode];
+  const todayDayShort = getDayName(getDayOfWeek(), true);
+  const fallbackLanguageId =
+    defaultLanguageId ||
+    languages.find((l) => l.code === todayLangCode)?.id ||
+    languages[0]?.id ||
+    '';
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -106,7 +116,7 @@ export function VocabularyModal({
         const rawDraft = sessionStorage.getItem(VOCAB_DRAFT_KEY);
         if (rawDraft) {
           const draft = JSON.parse(rawDraft);
-          setLanguageId(draft.languageId || defaultLanguageId || languages[0]?.id || '');
+          setLanguageId(draft.languageId || fallbackLanguageId);
           setWord(draft.word ?? '');
           setPronunciation(draft.pronunciation ?? '');
           setMeaning(draft.meaning ?? '');
@@ -122,7 +132,7 @@ export function VocabularyModal({
         // ignore storage errors
       }
 
-      setLanguageId(defaultLanguageId || languages[0]?.id || '');
+      setLanguageId(fallbackLanguageId);
       setWord('');
       setPronunciation('');
       setMeaning('');
@@ -247,9 +257,17 @@ export function VocabularyModal({
 
           {/* Language Selector */}
           <div>
-            <label className="block text-sm font-medium text-primary-text mb-1.5">
-              Language
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-sm font-medium text-primary-text">
+                Language
+              </label>
+              <span className="text-xs text-primary-text-secondary">
+                Today ({todayDayShort}):{' '}
+                <span className="font-medium text-primary-text">
+                  {todayLangInfo.icon} {todayLangInfo.name}
+                </span>
+              </span>
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {languages.map((lang) => {
                 const info = LANGUAGES[lang.code];
